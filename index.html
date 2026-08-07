@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b6b62">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Count what is left at home and get the medicine shopping list.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Medicine">
+  <title>Medicine Order</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #0b1720;
+      --ink-soft: #3f5566;
+      --line: #c9d6e2;
+      --brand: #0b6b62;
+      --brand-dark: #084f49;
+      --brand-soft: #e7f7f3;
+      --ok: #14663f;
+      --ok-soft: #e8f7ee;
+      --buy: #9a3412;
+      --buy-soft: #fff3e6;
+      --buy-line: #f0a868;
+      --danger: #991b1b;
+      --danger-soft: #fdeaea;
+      --panel: #eef3f7;
+      --radius: 20px;
+      --shadow: 0 14px 34px rgba(11,23,32,.09), 0 2px 8px rgba(11,23,32,.06);
+      --tap: 62px;
+      --ease: cubic-bezier(.22,.61,.36,1);
+      --bar: rgba(244,247,251,.72);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; background: var(--bg); }
+    html { min-height: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--ink);
+      font-size: 19px;
+      line-height: 1.45;
+      -webkit-text-size-adjust: 100%;
+      min-height: 100dvh;
+    }
+
+    .app { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
+    #screen-count { padding-bottom: 0; }
+
+    .screen { display: none; }
+    .screen.active { display: block; animation: fadeIn .32s var(--ease) both; }
+
+    h1 { font-size: clamp(25px, 6.6vw, 31px); margin: 0; letter-spacing: -.02em; }
+    h2 { font-size: 23px; margin: 0 0 12px; letter-spacing: -.015em; }
+    p { margin: 0 0 10px; }
+    .lead { color: var(--ink-soft); font-size: 17px; }
+    .small { font-size: 16px; }
+    .soft { color: var(--ink-soft); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 17px;
+      margin-bottom: 15px;
+    }
+
+    button, .btn {
+      appearance: none; -webkit-appearance: none;
+      border: 2px solid transparent;
+      border-radius: 15px;
+      min-height: var(--tap);
+      padding: 11px 17px;
+      font: inherit;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      text-align: center; text-decoration: none;
+      width: 100%;
+      transition: transform .12s ease, background-color .15s ease, border-color .15s ease;
+    }
+    button:active, .btn:active { transform: scale(.96); }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:active { background: var(--brand-dark); }
+    .btn-whatsapp { background: #128c4a; color: #fff; }
+    .btn-second { background: #fff; color: var(--brand-dark); border-color: var(--line); }
+    .btn-quiet { background: transparent; color: var(--ink-soft); border-color: transparent; font-size: 17px; min-height: 48px; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #f2c4c4; }
+    .btn-back {
+      width: auto; min-height: 54px; padding: 9px 19px 9px 13px; font-size: 18px;
+      background: #fff; color: var(--brand-dark);
+      border: 2px solid var(--line); box-shadow: 0 2px 8px rgba(11,23,32,.06); flex: none;
+    }
+    .btn-back .arrow { font-size: 23px; line-height: 1; }
+    .btn-row { display: grid; gap: 11px; }
+    .btn-row.two { grid-template-columns: 1fr 1fr; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 4px solid #7dd3c8; outline-offset: 2px;
+    }
+
+    .header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .pill {
+      background: var(--brand-soft); border: 1px solid #a9ddd4; color: var(--brand-dark);
+      border-radius: 999px; padding: 6px 13px; font-size: 14px; font-weight: 800; white-space: nowrap;
+    }
+    .status-line { font-size: 21px; font-weight: 800; margin-bottom: 10px; }
+    .track { height: 14px; border-radius: 999px; background: #dbe6ee; overflow: hidden; }
+    .track > span { display: block; height: 100%; width: 0; background: var(--brand); border-radius: 999px; transition: width .5s var(--ease); }
+    .plan-line {
+      font-size: 19px; font-weight: 800; background: var(--brand-soft);
+      border: 1px solid #a9ddd4; color: var(--brand-dark);
+      border-radius: 14px; padding: 11px 14px; margin-bottom: 14px;
+    }
+
+    .setting { margin-bottom: 16px; }
+    .setting:last-child { margin-bottom: 0; }
+    .setting label { display: block; font-size: 17px; font-weight: 800; margin-bottom: 7px; }
+    .stepper { display: grid; grid-template-columns: var(--tap) 1fr var(--tap); gap: 9px; }
+    .stepper button { font-size: 30px; padding: 0; background: var(--panel); color: var(--brand-dark); border-color: var(--line); }
+    .stepper input {
+      width: 100%; min-height: var(--tap); text-align: center; font: inherit;
+      font-size: 28px; font-weight: 900; border: 2px solid var(--line);
+      border-radius: 15px; background: #fff; color: var(--ink); padding: 5px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+    .chip {
+      width: auto; min-height: 44px; padding: 5px 15px; font-size: 16px; border-radius: 999px;
+      background: var(--panel); border: 2px solid var(--line); color: var(--ink-soft);
+    }
+    .chip.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+    .step-top {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; gap: 12px;
+      margin: -14px -14px 10px; padding: 8px 14px 7px;
+      background: var(--bar);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    .step-count { font-size: 17px; font-weight: 800; color: var(--ink-soft); margin-left: auto; }
+    .step-actions {
+      position: sticky; bottom: 0; z-index: 40;
+      display: grid; gap: 4px;
+      margin: 12px -14px 0;
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: var(--bar);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(201,214,226,.7);
+    }
+
+    .med-photo {
+      width: 100%; height: 112px; border-radius: 16px; object-fit: contain; padding: 5px;
+      display: block; background: var(--panel); border: 1px solid var(--line); margin-bottom: 9px;
+    }
+    .med-letter {
+      width: 100%; height: 86px; border-radius: 16px; display: flex; align-items: center;
+      justify-content: center; font-size: 42px; font-weight: 900; color: #fff; margin-bottom: 9px;
+    }
+    .med-name { font-size: 28px; font-weight: 900; line-height: 1.1; margin: 0; letter-spacing: -.02em; }
+    .med-strength { font-size: 20px; font-weight: 800; color: var(--ink-soft); }
+    .med-dose {
+      font-size: 17px; font-weight: 700; background: var(--panel);
+      border-radius: 12px; padding: 8px 12px; margin: 9px 0 0;
+    }
+    .med-pack { font-size: 14px; color: var(--ink-soft); margin: 5px 0 0; }
+    .ask { font-size: 19px; font-weight: 800; margin: 11px 0 7px; }
+    .count-box {
+      width: 100%; min-height: 74px; text-align: center; font: inherit;
+      font-size: 42px; font-weight: 900; border: 3px solid var(--line);
+      border-radius: 16px; background: #fff; color: var(--ink); padding: 4px;
+      transition: border-color .2s ease, background-color .2s ease;
+    }
+    .count-box.filled { border-color: #56b79f; background: #f2fbf8; }
+    .count-box.empty { border-color: #e2b8b8; background: #fffafa; }
+    .count-box.pop { animation: pop .28s var(--ease); }
+    .bumps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 9px; }
+    .bumps button { font-size: 17px; min-height: 52px; padding: 0; background: var(--panel); color: var(--brand-dark); border-color: var(--line); }
+    #noneLeftBtn { min-height: 46px; font-size: 17px; margin-top: 8px; }
+    .hint { font-size: 14px; color: var(--ink-soft); margin: 6px 0 0; text-align: center; }
+
+    @media (max-height: 740px) {
+      .med-photo { height: 96px; }
+      .med-letter { height: 74px; font-size: 36px; }
+      .med-name { font-size: 24px; }
+      .count-box { min-height: 62px; font-size: 34px; }
+      .med-dose { font-size: 16px; padding: 6px 10px; margin-top: 7px; }
+      .med-pack, .hint { display: none; }
+    }
+    @media (max-height: 670px) {
+      #stepCard { padding: 12px; }
+      .med-photo { height: 74px; margin-bottom: 7px; }
+      .med-letter { height: 62px; font-size: 30px; margin-bottom: 7px; }
+      .med-name { font-size: 22px; }
+      .med-strength { font-size: 17px; }
+      .med-dose { font-size: 15px; margin-top: 6px; }
+      .ask { font-size: 17px; margin: 8px 0 6px; }
+      .count-box { min-height: 56px; font-size: 30px; }
+      .bumps { gap: 6px; margin-top: 7px; }
+      .bumps button { min-height: 46px; font-size: 16px; }
+      #noneLeftBtn { min-height: 42px; font-size: 16px; margin-top: 6px; }
+      .step-actions { gap: 0; padding-top: 8px; }
+      .step-actions .btn-quiet { min-height: 40px; font-size: 15px; }
+      #stepNextBtn { min-height: 56px; }
+    }
+
+    .buy-card { border: 2px solid var(--buy-line); background: var(--buy-soft); border-radius: 17px; padding: 15px; margin-bottom: 11px; }
+    .buy-qty { font-size: 28px; font-weight: 900; color: var(--buy); line-height: 1.15; }
+    .buy-name { font-size: 22px; font-weight: 800; margin-top: 2px; }
+    .buy-note { font-size: 15px; color: var(--ink-soft); margin-top: 4px; }
+    .ok-card { border: 2px solid #b7e2c8; background: var(--ok-soft); border-radius: 17px; padding: 15px; margin-bottom: 11px; }
+    .ok-name { font-size: 20px; font-weight: 800; }
+    .ok-note { font-size: 15px; color: var(--ink-soft); }
+    .miss-card { border: 2px solid #e2b8b8; background: #fffafa; border-radius: 17px; padding: 15px; margin-bottom: 11px; }
+
+    .tick {
+      display: flex; align-items: center; gap: 11px; margin-top: 11px;
+      font-size: 16px; font-weight: 800; color: var(--buy); cursor: pointer;
+    }
+    .tick input { width: 30px; height: 30px; accent-color: var(--ok); flex: none; }
+    .buy-card.bought { opacity: .55; border-color: #b7e2c8; background: var(--ok-soft); }
+    .buy-card.bought .buy-qty, .buy-card.bought .buy-name { text-decoration: line-through; }
+    .buy-card.bought .tick { color: var(--ok); }
+
+    .result-banner { border-radius: 17px; padding: 15px; font-size: 21px; font-weight: 800; margin-bottom: 15px; border: 2px solid; }
+    .result-banner.buy { background: var(--buy-soft); border-color: var(--buy-line); color: var(--buy); }
+    .result-banner.none { background: var(--ok-soft); border-color: #b7e2c8; color: var(--ok); }
+    .result-banner.warn { background: #fffafa; border-color: #e2b8b8; color: var(--danger); }
+
+    details { margin-top: 8px; }
+    summary { cursor: pointer; font-size: 17px; font-weight: 800; color: var(--brand-dark); padding: 11px 0; }
+    textarea {
+      width: 100%; min-height: 180px; font-family: ui-monospace, Consolas, monospace;
+      font-size: 14px; border: 2px solid var(--line); border-radius: 13px; padding: 11px; background: #fff; color: var(--ink);
+    }
+
+    .admin-med {
+      border: 1px solid var(--line); border-radius: 17px; background: #fff;
+      margin-bottom: 11px; overflow: hidden;
+    }
+    .admin-med > summary {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 13px; margin: 0; list-style: none;
+      min-height: 74px; font-size: 19px; color: var(--ink);
+    }
+    .admin-med > summary::-webkit-details-marker { display: none; }
+    .admin-med > summary::after {
+      content: "Edit"; margin-left: auto; flex: none;
+      font-size: 15px; font-weight: 800; color: var(--brand-dark);
+      border: 2px solid var(--line); border-radius: 999px; padding: 6px 13px;
+    }
+    .admin-med[open] > summary::after { content: "Close"; background: var(--panel); }
+    .admin-med[open] { box-shadow: var(--shadow); }
+    .admin-body { padding: 0 13px 13px; border-top: 1px solid var(--line); margin-top: 2px; padding-top: 13px; }
+    .admin-thumb { width: 52px; height: 52px; border-radius: 12px; object-fit: contain; padding: 3px; background: var(--panel); border: 1px solid var(--line); flex: none; }
+    .admin-thumb-letter { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 23px; font-weight: 900; flex: none; }
+    .admin-med-title { font-weight: 800; line-height: 1.2; }
+    .admin-med-sub { font-size: 14px; color: var(--ink-soft); font-weight: 600; }
+    .admin-med.off .admin-med-title { color: var(--ink-soft); text-decoration: line-through; }
+
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 14px; font-weight: 800; color: var(--ink-soft); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; min-height: 48px; font: inherit; font-size: 16px; font-weight: 700;
+      border: 2px solid var(--line); border-radius: 11px; padding: 7px 11px; background: #fff; color: var(--ink);
+    }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+
+    .note { border: 1px solid #bcd6f0; background: #eef5fd; color: #123a63; border-radius: 13px; padding: 11px 13px; font-size: 15px; margin-bottom: 13px; }
+    .note.warn { border-color: #f0cba0; background: #fff6ea; color: #6b3b0a; }
+    .note.good { border-color: #b7e2c8; background: var(--ok-soft); color: var(--ok); }
+    .hidden { display: none !important; }
+    .foot { font-size: 14px; color: var(--ink-soft); margin: 20px 4px 0; }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+      background: rgba(11,23,32,.55);
+      backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+      animation: fadeIn .2s var(--ease) both;
+    }
+    .modal-card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      box-shadow: 0 24px 60px rgba(11,23,32,.3);
+      padding: 20px; width: 100%; max-width: 420px;
+      animation: cardIn .28s var(--ease) both;
+    }
+    .modal-card h2 { margin-bottom: 6px; }
+    .modal-card .field input { min-height: 54px; font-size: 19px; }
+    .pw-error { font-size: 15px; font-weight: 700; color: var(--danger); min-height: 22px; margin: 0 0 8px; }
+
+    .stack > .card,
+    #screen-result .buy-card,
+    #screen-result .ok-card,
+    #screen-result .miss-card,
+    #screen-admin .admin-med:not([open]) {
+      position: sticky;
+      top: calc(var(--stack-top, 16px) + min(var(--i, 0) * 8px, 88px));
+      z-index: calc(var(--i, 0) + 1);
+    }
+    #screen-result .buy-card, #screen-result .ok-card,
+    #screen-result .miss-card, #screen-admin .admin-med:not([open]) { --stack-top: 74px; }
+    #screen-admin .admin-med[open] { position: static; z-index: auto; }
+
+    .card, .buy-card, .ok-card, .miss-card, .admin-med {
+      animation: cardIn .4s var(--ease) both;
+      animation-delay: min(calc(var(--i, 0) * 45ms), 400ms);
+    }
+
+    .bg-art {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+      background-image: radial-gradient(rgba(11,107,98,.08) 1.6px, transparent 1.6px);
+      background-size: 30px 30px;
+    }
+    .bg-blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .3; animation: drift 28s ease-in-out infinite alternate; }
+    .bg-blob.b1 { width: 340px; height: 340px; background: #57c7b3; top: -90px; left: -70px; }
+    .bg-blob.b2 { width: 280px; height: 280px; background: #a7e3d6; top: 46%; right: -100px; animation-duration: 24s; animation-delay: -6s; }
+    .bg-blob.b3 { width: 320px; height: 320px; background: #d3efe8; bottom: -110px; left: 18%; animation-duration: 34s; animation-delay: -14s; }
+
+    @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(26px,-20px) scale(1.08); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+    @keyframes slideFwd { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+    @keyframes slideBack { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+    @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
+    @keyframes glowPulse { 0% { box-shadow: 0 0 0 0 rgba(11,107,98,.35); } 100% { box-shadow: 0 0 0 14px rgba(11,107,98,0); } }
+    #stepCard.anim-fwd { animation: slideFwd .32s var(--ease) both; }
+    #stepCard.anim-back { animation: slideBack .32s var(--ease) both; }
+    .track.done > span { animation: glowPulse 1s ease-out 1; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+      .bg-blob { animation: none !important; }
+    }
+    @media (min-width: 620px) { body { font-size: 20px; } .med-photo { height: 190px; } }
+
+    @media print {
+      body { background: #fff; font-size: 13pt; }
+      .no-print, .step-top, .step-actions, .btn-row, button, details, .bg-art, .tick { display: none !important; }
+      .card { box-shadow: none; border: none; padding: 0; }
+      .buy-card, .ok-card, .miss-card, .admin-med, .stack > .card {
+        break-inside: avoid; animation: none !important; position: static !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="bg-art" aria-hidden="true">
+  <span class="bg-blob b1"></span><span class="bg-blob b2"></span><span class="bg-blob b3"></span>
+</div>
+
+<div class="app">
+
+  <section id="screen-home" class="screen active">
+    <div class="header-row">
+      <h1>Medicine Order</h1>
+      <span class="pill" id="netPill">Works offline</span>
+    </div>
+    <p class="lead">Count what is left, then get the shopping list.</p>
+
+    <div class="stack">
+      <div class="card" style="--i:0">
+        <div class="status-line" id="homeStatus" role="status">Ready to start</div>
+        <div class="track" id="homeTrackBar" role="progressbar" aria-label="Medicines counted" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="homeTrack"></span></div>
+        <p class="small soft" id="homeLastOrder" style="margin-top:11px;"></p>
+        <div class="btn-row" style="margin-top:15px;">
+          <button class="btn-primary" id="startBtn" type="button">Start counting</button>
+          <button class="btn-second hidden" id="showListBtn" type="button">Show what to buy</button>
+          <button class="btn-quiet hidden" id="restartBtn" type="button">Start the count again</button>
+        </div>
+      </div>
+
+      <div class="card" style="--i:1">
+        <h2>How long should this order last?</h2>
+        <div class="plan-line" id="planLine">This order will cover 35 days.</div>
+
+        <div class="setting">
+          <label for="daysInput">Days until the next order</label>
+          <div class="stepper">
+            <button type="button" data-step="days" data-delta="-1" aria-label="Fewer days">&minus;</button>
+            <input id="daysInput" type="number" inputmode="numeric" min="1" max="120" step="1">
+            <button type="button" data-step="days" data-delta="1" aria-label="More days">+</button>
+          </div>
+          <div class="chips" id="dayChips">
+            <button class="chip" type="button" data-days="15">15</button>
+            <button class="chip" type="button" data-days="21">21</button>
+            <button class="chip" type="button" data-days="28">28</button>
+            <button class="chip" type="button" data-days="30">30</button>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label for="bufferInput">Extra spare days, just in case</label>
+          <div class="stepper">
+            <button type="button" data-step="buffer" data-delta="-1" aria-label="Fewer spare days">&minus;</button>
+            <input id="bufferInput" type="number" inputmode="numeric" min="0" max="60" step="1">
+            <button type="button" data-step="buffer" data-delta="1" aria-label="More spare days">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-second hidden" id="installBtn" type="button">Add to home screen</button>
+      <button class="btn-quiet" id="openAdminBtn" type="button">Settings and medicine list</button>
+    </div>
+
+    <p class="foot">
+      This tool works out how much to buy from the medicine list and the amounts you enter.
+      It does not give medical advice and it does not change any prescribed dose.
+      Version 1.4
+    </p>
+  </section>
+
+  <section id="screen-count" class="screen">
+    <div class="step-top">
+      <button class="btn-back" id="stepBackBtn" type="button"><span class="arrow">&larr;</span> Back</button>
+      <span class="step-count" id="stepCount">1 of 10</span>
+    </div>
+    <div class="track" id="stepTrackBar" role="progressbar" aria-label="Counting progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="margin-bottom:9px;"><span id="stepTrack"></span></div>
+
+    <div class="card" id="stepCard">
+      <div id="stepPhoto"></div>
+      <h2 class="med-name" id="stepName">Medicine</h2>
+      <div class="med-strength" id="stepStrength"></div>
+      <div class="med-dose" id="stepDose"></div>
+      <p class="med-pack" id="stepPack"></p>
+
+      <div class="ask" id="stepAsk">How many tablets are left?</div>
+      <input class="count-box" id="stepInput" type="number" inputmode="numeric" min="0" step="1" placeholder="?">
+      <div class="bumps">
+        <button type="button" data-count="-10">&minus;10</button>
+        <button type="button" data-count="-1">&minus;1</button>
+        <button type="button" data-count="1">+1</button>
+        <button type="button" data-count="10">+10</button>
+      </div>
+      <button class="btn-second" id="noneLeftBtn" type="button">None left, it is finished</button>
+      <p class="hint" id="stepHint">Type the number, or use the buttons.</p>
+    </div>
+
+    <div class="step-actions">
+      <button class="btn-primary" id="stepNextBtn" type="button">Next</button>
+      <button class="btn-quiet" id="stepLaterBtn" type="button">Skip this one for now</button>
+    </div>
+  </section>
+
+  <section id="screen-result" class="screen">
+    <div class="step-top no-print">
+      <button class="btn-back" id="resultBackBtn" type="button"><span class="arrow">&larr;</span> Back</button>
+    </div>
+
+    <h1>Shopping list</h1>
+    <p class="lead" id="resultDate"></p>
+    <div class="result-banner" id="resultBanner"></div>
+
+    <div id="missingList"></div>
+    <div id="buyList"></div>
+
+    <details id="okBlock">
+      <summary id="okSummary">Enough at home already</summary>
+      <div id="okList"></div>
+    </details>
+
+    <div class="btn-row no-print" style="margin-top:18px;">
+      <button class="btn-whatsapp" id="whatsappBtn" type="button">Send on WhatsApp</button>
+      <div class="btn-row two">
+        <button class="btn-second" id="printBtn" type="button">Print list</button>
+        <button class="btn-second" id="copyBtn" type="button">Copy text</button>
+      </div>
+      <button class="btn-quiet" id="resultHomeBtn" type="button">Back to the start</button>
+    </div>
+
+    <details class="no-print">
+      <summary>See the message text</summary>
+      <textarea id="orderText" readonly></textarea>
+    </details>
+  </section>
+
+  <section id="screen-admin" class="screen">
+    <div class="step-top">
+      <button class="btn-back" id="adminBackBtn" type="button"><span class="arrow">&larr;</span> Back</button>
+    </div>
+
+    <h1>Settings</h1>
+    <p class="note warn">
+      Change these only when a medicine, a dose, or a pack size actually changes.
+      Everything is saved on this phone. Use Save a backup to move it to another phone.
+    </p>
+
+    <div class="stack">
+      <div class="card" id="adminWhatsAppCard" style="--i:0">
+        <h2>WhatsApp number</h2>
+        <div class="field">
+          <label for="adminWhatsApp">The order is sent to this number</label>
+          <input id="adminWhatsApp" type="tel" inputmode="tel" placeholder="923001234567">
+        </div>
+        <p class="small soft">International format. Spaces, plus signs and dashes are cleaned automatically.</p>
+      </div>
+    </div>
+
+    <h2 style="margin-top:20px;">Medicines</h2>
+    <p class="note">Tap <b>Edit</b> on a medicine to change it. Photos load from the internet; without a connection a coloured letter is shown instead and everything else still works.</p>
+    <div id="adminList"></div>
+
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn-second" id="addMedBtn" type="button">Add a medicine</button>
+      <button class="btn-primary" id="saveAdminBtn" type="button">Save changes</button>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h2>Backup and reset</h2>
+      <div class="btn-row">
+        <div class="btn-row two">
+          <button class="btn-second" id="exportBtn" type="button">Save a backup</button>
+          <button class="btn-second" id="importBtn" type="button">Load a backup</button>
+        </div>
+        <button class="btn-second" id="clearStockBtn" type="button">Clear the counted amounts</button>
+        <button class="btn-danger" id="resetBtn" type="button">Reset everything to the original list</button>
+      </div>
+      <input id="importFile" class="hidden" type="file" accept=".json,application/json">
+    </div>
+
+    <div class="card">
+      <h2>Settings password</h2>
+      <p class="small soft">Stored on this phone only, as a scrambled value. It is not in the app's code and it is not on the internet. If it is ever forgotten, clear this site's data in the browser to start again.</p>
+      <button class="btn-second" id="changePwBtn" type="button" style="margin-top:10px;">Change the password</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="pwModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="modal-card">
+    <h2 id="pwTitle">Settings password</h2>
+    <p class="small soft" id="pwMsg"></p>
+    <div class="field">
+      <label for="pwInput" id="pwLabel1">Password</label>
+      <input id="pwInput" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="field hidden" id="pwConfirmWrap">
+      <label for="pwInput2">Type it again</label>
+      <input id="pwInput2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <p class="pw-error" id="pwError"></p>
+    <div class="btn-row two">
+      <button class="btn-second" id="pwCancel" type="button">Cancel</button>
+      <button class="btn-primary" id="pwOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const APP_VERSION = "1.4";
+const DEFAULT_WHATSAPP = "";
+
+const DEFAULT_MEDICINES = [
+  { id:"emsyn-25", active:true, displayOrder:1, brand:"Emsyn", strength:"25 mg", ingredient:"Empagliflozin", doseText:"1 tablet every day", itemWord:"tablets", weeklyUnits:7, packSize:14, purchaseUnit:"strip", packingNote:"14 tablets in each strip", adminNote:"Matches the supplied 14 tablet strip.", sourceUrl:"https://sehat.com.pk/products/Emsyn-Tab-25mg-14%27s.html", photoUrl:"https://cdn.sehat.com.pk/product_images/stdImage/9139_std.jpg" },
+  { id:"rast-10", active:true, displayOrder:2, brand:"Rast", strength:"10 mg", ingredient:"Rosuvastatin", doseText:"1 tablet every day", itemWord:"tablets", weeklyUnits:7, packSize:10, purchaseUnit:"strip", packingNote:"10 tablets in each strip", adminNote:"Matches the supplied 10 tablet strip.", sourceUrl:"https://sehat.com.pk/products/Rast-Tab-10mg-1x10%27s.html", photoUrl:"https://cdn.sehat.com.pk/product_images/stdImage/14289_std.jpg" },
+  { id:"glucophage-500", active:true, displayOrder:3, brand:"Glucophage", strength:"500 mg", ingredient:"Metformin hydrochloride", doseText:"1 tablet three times a day", itemWord:"tablets", weeklyUnits:21, packSize:10, purchaseUnit:"strip", packingNote:"10 tablets in each strip", adminNote:"Plan uses a 10 tablet strip.", sourceUrl:"https://ailaaj.pk/products/glucophage-tab-500mg-10-s", photoUrl:"https://assets.ailaaj.com/public/products/ailaaj/32557/glucophage-tab-500mg-10s.jpg" },
+  { id:"eziday-25", active:true, displayOrder:4, brand:"Eziday", strength:"25 mg", ingredient:"Losartan potassium", doseText:"1 tablet every day", itemWord:"tablets", weeklyUnits:7, packSize:20, purchaseUnit:"strip", packingNote:"20 tablets in each strip", adminNote:"Matches the supplied 20 tablet strip.", sourceUrl:"https://ailaaj.pk/products/eziday-tab-25mg-20-s", photoUrl:"https://assets.ailaaj.com/public/products/ailaaj/8962/eziday-25mg-tab-20s.png" },
+  { id:"serc-16", active:true, displayOrder:5, brand:"Serc", strength:"16 mg", ingredient:"Betahistine dihydrochloride", doseText:"1 tablet three times a day", itemWord:"tablets", weeklyUnits:21, packSize:10, purchaseUnit:"strip", packingNote:"10 tablets in each strip. If the shop only sells a 30 tablet box, change the pack size to 30", adminNote:"Confirm the pack size at the first purchase.", sourceUrl:"https://pakmeds.com/medicines/serc-16mg-30-tablets", photoUrl:"https://pakmeds.com/storage/440/conversions/SERC-TABLETS-16MG_HD-rotated-thumb.webp" },
+  { id:"zeegap-50", active:true, displayOrder:6, brand:"Zeegap", strength:"50 mg", ingredient:"Pregabalin", doseText:"1 capsule every day", itemWord:"capsules", weeklyUnits:7, packSize:14, purchaseUnit:"strip", packingNote:"14 capsules in each strip", adminNote:"Matches the supplied 14 capsule strip.", sourceUrl:"https://sehat.com.pk/products/Zeegap-Cap-25mg-14%27s.html", photoUrl:"https://cdn.sehat.com.pk/product_images/n/327/sehat-com-pk-zeegap-cap-25mg-14-s__72523_std.jpg" },
+  { id:"thyroxine-50", active:true, displayOrder:7, brand:"Thyroxine", strength:"50 mcg", ingredient:"Levothyroxine sodium", doseText:"2 tablets every day, 6 days a week", itemWord:"tablets", weeklyUnits:12, packSize:100, purchaseUnit:"bottle", packingNote:"100 tablets in each bottle", adminNote:"2 tablets daily on 6 days a week.", sourceUrl:"https://www.dvago.pk/p/thyroxine-tablets-50-mcg-100s", photoUrl:"https://dvago-assets.s3.ap-southeast-1.amazonaws.com/ProductsImages/212/07986.webp" },
+  { id:"loprin-75", active:true, displayOrder:8, brand:"Loprin", strength:"75 mg", ingredient:"Enteric coated aspirin", doseText:"1 tablet every day", itemWord:"tablets", weeklyUnits:7, packSize:10, purchaseUnit:"strip", packingNote:"10 tablets in each strip. The maker also lists a 30 tablet blister", adminNote:"Check the real sales unit before the first order.", sourceUrl:"https://highnoon-labs.com/hi_products/", photoUrl:"https://highnoon-labs.com/wp-content/uploads/2022/12/Loprin2.png" },
+  { id:"magwin", active:true, displayOrder:9, brand:"Magwin", strength:"", ingredient:"Magnesium bisglycinate", doseText:"1 tablet every day", itemWord:"tablets", weeklyUnits:7, packSize:30, purchaseUnit:"bottle", packingNote:"30 tablets in each bottle", adminNote:"Matches the supplied bottle.", sourceUrl:"https://amaranthealth.pk/product/magwin/", photoUrl:"https://amaranthealth.pk/wp-content/uploads/2026/05/WhatsApp-Image-2026-05-13-at-1.16.59-PM.jpeg" },
+  { id:"migram-5", active:true, displayOrder:10, brand:"Migram", strength:"5 mg", ingredient:"Flunarizine", doseText:"1 capsule every day", itemWord:"capsules", weeklyUnits:7, packSize:12, purchaseUnit:"pack", packingNote:"12 capsules in each pack, 2 strips of 6", adminNote:"Matches the supplied 12 capsule pack.", sourceUrl:"https://dawaai.pk/medicine/migram-21688.html", photoUrl:"https://product.dawaai.pk/800/amamig21688_1.png" }
+];
+
+const STORE = {
+  medicines: "medicineOrderCalc.v2.medicines",
+  stocks:    "medicineOrderCalc.v2.stocks",
+  settings:  "medicineOrderCalc.v2.settings",
+  bought:    "medicineOrderCalc.v2.bought"
+};
+const LEGACY = { medicines: "medicineOrderCalc.v1.medicines", settings: "medicineOrderCalc.v1.settings" };
+const RETIRED_KEYS = ["medicineOrderCalc.v2.photos"];
+
+const COLORS = ["#0b6b62","#1d4ed8","#9a3412","#6d28d9","#166534","#b91c1c","#0369a1","#7c2d12","#4338ca","#0f766e"];
+const DEFAULT_SETTINGS = { days: 28, buffer: 7, whatsappNumber: DEFAULT_WHATSAPP, lastOrderAt: "" };
+
+let medicines = [];
+let stocks = {};
+let settings = {};
+let bought = {};
+let boughtSig = "";
+let stepIndex = 0;
+let lastResults = null;
+let deferredInstall = null;
+let adminDirty = false;
+let storageWarned = false;
+
+function loadJson(key, fallback) {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch (e) { return fallback; }
+}
+function saveJson(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch (e) { return false; }
+}
+function makeId() { return "med-" + Math.random().toString(36).slice(2, 9); }
+
+function normalizeMedicine(m, index) {
+  return {
+    id: m.id || makeId(),
+    active: m.active !== false,
+    displayOrder: Number.isFinite(Number(m.displayOrder)) ? Number(m.displayOrder) : index + 1,
+    brand: String(m.brand || "Medicine").trim(),
+    strength: String(m.strength || "").replace(/[–—]/g, "").trim(),
+    ingredient: String(m.ingredient || "").trim(),
+    doseText: String(m.doseText || describeSchedule(m)).trim(),
+    itemWord: String(m.itemWord || "tablets").trim() || "tablets",
+    weeklyUnits: Math.max(0, num(m.weeklyUnits, 0)),
+    packSize: Math.max(1, cleanInt(m.packSize, 1)),
+    purchaseUnit: String(m.purchaseUnit || "pack").trim() || "pack",
+    packingNote: String(m.packingNote || "").trim(),
+    adminNote: String(m.adminNote || "").trim(),
+    sourceUrl: String(m.sourceUrl || "").trim(),
+    photoUrl: String(m.photoUrl || "").trim()
+  };
+}
+
+function describeSchedule(m) {
+  const weekly = num(m.weeklyUnits, 0);
+  const label = String(m.scheduleLabel || "").toUpperCase();
+  const word = (m.itemWord === "capsules") ? "capsule" : "tablet";
+  if (label === "OD" || weekly === 7) return "1 " + word + " every day";
+  if (label === "BD" || weekly === 14) return "1 " + word + " twice a day";
+  if (label === "TDS" || weekly === 21) return "1 " + word + " three times a day";
+  if (weekly > 0) return formatNumber(weekly) + " " + word + "s each week";
+  return "As advised";
+}
+
+function backfillPhotoUrls() {
+  const byId = {}, byBrand = {};
+  DEFAULT_MEDICINES.forEach(d => {
+    byId[d.id] = d.photoUrl;
+    byBrand[d.brand.toLowerCase()] = d.photoUrl;
+  });
+  let changed = false;
+  medicines.forEach(m => {
+    if (m.photoUrl) return;
+    const url = byId[m.id] || byBrand[m.brand.toLowerCase()];
+    if (url) { m.photoUrl = url; changed = true; }
+  });
+  if (changed) saveMedicines();
+}
+
+function loadEverything() {
+  let raw = loadJson(STORE.medicines, null);
+  if (!Array.isArray(raw) || !raw.length) {
+    const legacy = loadJson(LEGACY.medicines, null);
+    raw = (Array.isArray(legacy) && legacy.length) ? legacy : DEFAULT_MEDICINES;
+  }
+  medicines = raw.map(normalizeMedicine);
+  backfillPhotoUrls();
+
+  stocks = loadJson(STORE.stocks, {}) || {};
+  const boughtSaved = loadJson(STORE.bought, {}) || {};
+  bought = boughtSaved.items || {};
+  boughtSig = boughtSaved.sig || "";
+  RETIRED_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+
+  const legacySettings = loadJson(LEGACY.settings, null);
+  const saved = loadJson(STORE.settings, null) || {};
+  settings = {
+    ...DEFAULT_SETTINGS,
+    ...(legacySettings ? { whatsappNumber: legacySettings.whatsappNumber || DEFAULT_WHATSAPP } : {}),
+    ...saved
+  };
+  settings.days = clamp(cleanInt(settings.days, 28) || 28, 1, 120);
+  settings.buffer = clamp(cleanInt(settings.buffer, 7), 0, 60);
+  settings.whatsappNumber = onlyDigits(settings.whatsappNumber) || DEFAULT_WHATSAPP;
+}
+
+function warnStorage(ok) {
+  if (ok || storageWarned) return;
+  storageWarned = true;
+  alert("This phone would not let the app save. Counts may be lost when the app closes. Check that the browser is not in private mode and has free space.");
+}
+function saveMedicines() { warnStorage(saveJson(STORE.medicines, medicines)); }
+function saveStocks()    { warnStorage(saveJson(STORE.stocks, stocks)); }
+function saveSettings()  { warnStorage(saveJson(STORE.settings, settings)); }
+function saveBought()    { saveJson(STORE.bought, { sig: boughtSig, items: bought }); }
+
+function num(v, d) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+function cleanInt(v, d) { const n = Math.floor(num(v, d)); return Number.isFinite(n) && n >= 0 ? n : d; }
+function clamp(n, lo, hi) { return Math.min(Math.max(n, lo), hi); }
+function onlyDigits(v) { return String(v || "").replace(/\D/g, ""); }
+function formatNumber(v) { const n = Number(v); if (!Number.isFinite(n)) return "0"; return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10); }
+function plural(c, w) { const u = w || "pack"; if (c === 1 || /s$/.test(u)) return u; return u + "s"; }
+
+function escapeHtml(v) {
+  return String(v === null || v === undefined ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+function activeMedicines() {
+  return medicines.filter(m => m.active !== false)
+    .sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
+}
+
+function colorFor(id) {
+  let sum = 0;
+  for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
+  return COLORS[sum % COLORS.length];
+}
+
+function photoHtml(m, cls) {
+  const letter = (m.brand || "?").trim().charAt(0).toUpperCase();
+  const color = colorFor(m.id);
+  if (m.photoUrl) {
+    return '<img class="' + cls + '" src="' + escapeHtml(m.photoUrl) + '" alt="' + escapeHtml(m.brand) +
+      '" loading="lazy" referrerpolicy="no-referrer" data-letter="' + escapeHtml(letter) + '" data-color="' + color +
+      '" onerror="photoFailed(this)">';
+  }
+  const box = (cls === "med-photo") ? "med-letter" : "admin-thumb-letter";
+  return '<div class="' + box + '" style="background:' + color + '">' + escapeHtml(letter) + "</div>";
+}
+
+function photoFailed(img) {
+  const div = document.createElement("div");
+  div.className = img.classList.contains("med-photo") ? "med-letter" : "admin-thumb-letter";
+  div.style.background = img.dataset.color || "#0b6b62";
+  div.textContent = img.dataset.letter || "?";
+  img.replaceWith(div);
+}
+
+function countedTotal() {
+  const meds = activeMedicines();
+  let done = 0;
+  meds.forEach(m => { if (Number.isFinite(stocks[m.id])) done++; });
+  return { done: done, total: meds.length };
+}
+
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  const el = document.getElementById("screen-" + name);
+  if (el) { void el.offsetWidth; el.classList.add("active"); }
+  window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function replay(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+}
+
+function flash(id, text) {
+  const btn = document.getElementById(id);
+  if (!btn) return;
+  const old = btn.textContent;
+  btn.textContent = text;
+  setTimeout(() => { btn.textContent = old; }, 1300);
+}
+
+function renderHome() {
+  const c = countedTotal();
+  const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+  document.getElementById("homeTrack").style.width = pct + "%";
+  document.getElementById("homeTrackBar").setAttribute("aria-valuenow", pct);
+
+  const statusEl = document.getElementById("homeStatus");
+  const startBtn = document.getElementById("startBtn");
+  const track = document.getElementById("homeTrack").parentElement;
+  const wasDone = track.classList.contains("done");
+  const isDone = c.total > 0 && c.done === c.total;
+
+  if (c.total === 0) { statusEl.textContent = "No medicines in the list yet"; startBtn.textContent = "Start counting"; }
+  else if (c.done === 0) { statusEl.textContent = "Nothing counted yet"; startBtn.textContent = "Start counting"; }
+  else if (c.done < c.total) { statusEl.textContent = "Counted " + c.done + " of " + c.total; startBtn.textContent = "Continue counting"; }
+  else { statusEl.textContent = "All " + c.total + " counted"; startBtn.textContent = "Check the counts again"; }
+
+  track.classList.toggle("done", isDone);
+  if (isDone && !wasDone) replay(track, "done");
+
+  document.getElementById("showListBtn").classList.toggle("hidden", c.done === 0);
+  document.getElementById("restartBtn").classList.toggle("hidden", c.done === 0);
+  document.getElementById("homeLastOrder").textContent =
+    settings.lastOrderAt ? "Last order sent on " + settings.lastOrderAt : "";
+
+  document.getElementById("daysInput").value = settings.days;
+  document.getElementById("bufferInput").value = settings.buffer;
+  document.getElementById("planLine").textContent =
+    "This order will cover " + (settings.days + settings.buffer) + " days.";
+
+  document.querySelectorAll("#dayChips .chip").forEach(chip => {
+    chip.classList.toggle("on", Number(chip.dataset.days) === settings.days);
+  });
+}
+
+function setPlanValue(which, value) {
+  if (which === "days") settings.days = clamp(cleanInt(value, settings.days), 1, 120);
+  else settings.buffer = clamp(cleanInt(value, settings.buffer), 0, 60);
+  saveSettings();
+  renderHome();
+}
+
+function firstUncountedIndex() {
+  const meds = activeMedicines();
+  for (let i = 0; i < meds.length; i++) if (!Number.isFinite(stocks[meds[i].id])) return i;
+  return 0;
+}
+
+function startCounting(fromStart) {
+  const meds = activeMedicines();
+  if (!meds.length) { alert("There are no medicines in the list. Open Settings to add one."); return; }
+  stepIndex = fromStart ? 0 : firstUncountedIndex();
+  renderStep(1);
+  showScreen("count");
+}
+
+function currentMedicine() { return activeMedicines()[stepIndex] || null; }
+
+function renderStep(direction) {
+  const meds = activeMedicines();
+  const m = meds[stepIndex];
+  if (!m) { showScreen("home"); return; }
+
+  const stepPct = Math.round((stepIndex / meds.length) * 100);
+  document.getElementById("stepCount").textContent = (stepIndex + 1) + " of " + meds.length;
+  document.getElementById("stepTrack").style.width = stepPct + "%";
+  document.getElementById("stepTrackBar").setAttribute("aria-valuenow", stepPct);
+  document.getElementById("stepPhoto").innerHTML = photoHtml(m, "med-photo");
+  document.getElementById("stepName").textContent = m.brand;
+  document.getElementById("stepStrength").textContent = m.strength || "";
+  document.getElementById("stepDose").textContent = m.doseText;
+  document.getElementById("stepPack").textContent = m.packingNote;
+  document.getElementById("stepAsk").textContent = "How many " + m.itemWord + " are left?";
+
+  const input = document.getElementById("stepInput");
+  input.value = Number.isFinite(stocks[m.id]) ? stocks[m.id] : "";
+  paintCountBox();
+
+  document.getElementById("stepNextBtn").textContent =
+    (stepIndex === meds.length - 1) ? "Finish and show the list" : "Next";
+
+  const card = document.getElementById("stepCard");
+  card.classList.remove("anim-fwd", "anim-back");
+  void card.offsetWidth;
+  card.classList.add(direction < 0 ? "anim-back" : "anim-fwd");
+}
+
+function paintCountBox() {
+  const input = document.getElementById("stepInput");
+  const filled = input.value !== "";
+  input.classList.toggle("filled", filled && Number(input.value) > 0);
+  input.classList.toggle("empty", !filled);
+  document.getElementById("stepHint").textContent =
+    filled ? "Saved. Tap Next when you are ready." : "Type the number, or use the buttons.";
+}
+
+function writeCurrentCount() {
+  const m = currentMedicine();
+  if (!m) return;
+  const input = document.getElementById("stepInput");
+  if (input.value === "") delete stocks[m.id];
+  else stocks[m.id] = clamp(cleanInt(input.value, 0), 0, 100000);
+  saveStocks();
+}
+
+function bumpCount(delta) {
+  const input = document.getElementById("stepInput");
+  const base = input.value === "" ? 0 : cleanInt(input.value, 0);
+  input.value = Math.max(0, base + delta);
+  writeCurrentCount();
+  paintCountBox();
+  replay(input, "pop");
+}
+
+function goToStep(step) {
+  const meds = activeMedicines();
+  writeCurrentCount();
+  const target = stepIndex + step;
+  if (target < 0) { renderHome(); showScreen("home"); return; }
+  if (target >= meds.length) { calculateAndShow(); return; }
+  stepIndex = target;
+  renderStep(step);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function calculate() {
+  const meds = activeMedicines();
+  const totalDays = settings.days + settings.buffer;
+  const buy = [], ok = [], missing = [];
+
+  meds.forEach(m => {
+    const current = stocks[m.id];
+    if (!Number.isFinite(current)) { missing.push(m); return; }
+    const daily = num(m.weeklyUnits, 0) / 7;
+    const needForPlan = Math.ceil(daily * settings.days);
+    const needWithBuffer = Math.ceil(daily * totalDays);
+    const packSize = Math.max(1, cleanInt(m.packSize, 1));
+    const shortage = Math.max(0, needWithBuffer - current);
+    const packs = shortage > 0 ? Math.ceil(shortage / packSize) : 0;
+    const leftNextTime = Math.max(0, current + packs * packSize - needForPlan);
+    const row = { m, current, needWithBuffer, shortage, packs, packSize, leftNextTime };
+    if (packs > 0) buy.push(row); else ok.push(row);
+  });
+
+  return { buy, ok, missing, totalDays };
+}
+
+function listSignature(res) {
+  return res.buy.map(r => r.m.id + ":" + r.packs).sort().join("|");
+}
+
+function calculateAndShow() {
+  lastResults = calculate();
+  const sig = listSignature(lastResults);
+  if (sig !== boughtSig) {
+    bought = {};
+    boughtSig = sig;
+    saveBought();
+  }
+  renderResults(lastResults);
+  showScreen("result");
+}
+
+function renderResults(res) {
+  const now = new Date();
+  document.getElementById("resultDate").textContent =
+    now.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }) +
+    ", for " + res.totalDays + " days";
+
+  const banner = document.getElementById("resultBanner");
+  if (res.missing.length) {
+    banner.className = "result-banner warn";
+    banner.textContent = res.missing.length + " medicine" + (res.missing.length === 1 ? " is" : "s are") +
+      " still not counted. The list below may be incomplete.";
+  } else if (res.buy.length) {
+    banner.className = "result-banner buy";
+    banner.textContent = "Buy " + res.buy.length + " medicine" + (res.buy.length === 1 ? "" : "s") + ".";
+  } else {
+    banner.className = "result-banner none";
+    banner.textContent = "Nothing to buy. There is enough of everything at home.";
+  }
+
+  let i = 0;
+  const st = () => ' style="--i:' + (i++) + '"';
+
+  document.getElementById("missingList").innerHTML = res.missing.map(m =>
+    '<div class="miss-card"' + st() + '><div class="ok-name">' + escapeHtml(m.brand) + " " + escapeHtml(m.strength) +
+    '</div><div class="ok-note">Not counted yet</div></div>').join("");
+
+  document.getElementById("buyList").innerHTML = res.buy.map(r =>
+    '<div class="buy-card' + (bought[r.m.id] ? " bought" : "") + '"' + st() + ' data-buy="' + escapeHtml(r.m.id) + '">' +
+      '<div class="buy-qty">Buy ' + r.packs + " " + escapeHtml(plural(r.packs, r.m.purchaseUnit)) + "</div>" +
+      '<div class="buy-name">' + escapeHtml(r.m.brand) + " " + escapeHtml(r.m.strength) + "</div>" +
+      '<div class="buy-note">' + escapeHtml(r.m.packingNote || (r.packSize + " in each " + r.m.purchaseUnit)) +
+        ". At home now: " + r.current + " " + escapeHtml(r.m.itemWord) + ".</div>" +
+      '<label class="tick"><input type="checkbox" data-tick="' + escapeHtml(r.m.id) + '"' +
+        (bought[r.m.id] ? " checked" : "") + '> Got this one</label>' +
+    "</div>").join("");
+
+  const okBlock = document.getElementById("okBlock");
+  okBlock.classList.toggle("hidden", res.ok.length === 0);
+  document.getElementById("okSummary").textContent = "Enough at home already (" + res.ok.length + ")";
+  document.getElementById("okList").innerHTML = res.ok.map(r =>
+    '<div class="ok-card"' + st() + '><div class="ok-name">' + escapeHtml(r.m.brand) + " " + escapeHtml(r.m.strength) +
+    '</div><div class="ok-note">' + r.current + " " + escapeHtml(r.m.itemWord) +
+    " at home, enough for these " + res.totalDays + " days.</div></div>").join("");
+
+  document.getElementById("orderText").value = buildOrderText(res);
+}
+
+function buildOrderText(res) {
+  const now = new Date();
+  const lines = ["Medicine order",
+    now.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" }),
+    "For " + res.totalDays + " days", ""];
+
+  if (!res.buy.length) lines.push("Nothing needed this time.");
+  else res.buy.forEach(r => lines.push(
+    r.m.brand + (r.m.strength ? " " + r.m.strength : "") + ": " + r.packs + " " +
+    plural(r.packs, r.m.purchaseUnit) + (r.m.packingNote ? " (" + r.m.packingNote + ")" : "")));
+
+  if (res.missing.length) {
+    lines.push("", "Still to be counted at home:");
+    res.missing.forEach(m => lines.push(m.brand + (m.strength ? " " + m.strength : "")));
+  }
+  return lines.join("\n");
+}
+
+function sendWhatsApp() {
+  if (!lastResults) return;
+  const text = document.getElementById("orderText").value || buildOrderText(lastResults);
+  const number = onlyDigits(settings.whatsappNumber);
+  settings.lastOrderAt = new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  saveSettings();
+  window.open((number ? "https://wa.me/" + number : "https://wa.me/") + "?text=" + encodeURIComponent(text),
+    "_blank", "noopener");
+}
+
+async function copyOrderText() {
+  const area = document.getElementById("orderText");
+  try { await navigator.clipboard.writeText(area.value); flash("copyBtn", "Copied"); }
+  catch (e) {
+    area.focus(); area.select();
+    try { document.execCommand("copy"); flash("copyBtn", "Copied"); }
+    catch (err) { alert("Please select the text and copy it by hand."); }
+  }
+}
+
+const PW_KEY = "medicineOrderCalc.v2.pw";
+const PW_ITERATIONS = 200000;
+
+function bytesToB64(buf) {
+  let s = "";
+  new Uint8Array(buf).forEach(b => { s += String.fromCharCode(b); });
+  return btoa(s);
+}
+function b64ToBytes(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+function cryptoReady() { return !!(window.crypto && crypto.subtle && crypto.getRandomValues); }
+
+async function derivePw(password, salt, iterations) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" }, key, 256);
+  return bytesToB64(bits);
+}
+
+function pwRecord() { return loadJson(PW_KEY, null); }
+function hasPassword() { const r = pwRecord(); return !!(r && r.hash && r.salt); }
+
+async function storePassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await derivePw(password, salt, PW_ITERATIONS);
+  return saveJson(PW_KEY, { v: 1, salt: bytesToB64(salt), iter: PW_ITERATIONS, hash: hash });
+}
+
+async function verifyPassword(password) {
+  const r = pwRecord();
+  if (!r) return false;
+  const hash = await derivePw(password, b64ToBytes(r.salt), r.iter || PW_ITERATIONS);
+  if (hash.length !== r.hash.length) return false;
+  let diff = 0;
+  for (let i = 0; i < hash.length; i++) diff |= hash.charCodeAt(i) ^ r.hash.charCodeAt(i);
+  return diff === 0;
+}
+
+let pwResolve = null;
+
+function closePwModal(result) {
+  document.getElementById("pwModal").classList.add("hidden");
+  document.getElementById("pwInput").value = "";
+  document.getElementById("pwInput2").value = "";
+  document.getElementById("pwError").textContent = "";
+  const done = pwResolve;
+  pwResolve = null;
+  if (done) done(result);
+}
+
+function openPwModal(mode) {
+  const setup = mode === "setup" || mode === "change";
+  document.getElementById("pwTitle").textContent =
+    mode === "change" ? "Change the password" : (setup ? "Create a settings password" : "Settings password");
+  document.getElementById("pwMsg").textContent = setup
+    ? "Pick anything you will remember. It is kept on this phone only."
+    : "";
+  document.getElementById("pwLabel1").textContent = setup ? "New password" : "Password";
+  document.getElementById("pwInput").setAttribute("autocomplete", setup ? "new-password" : "current-password");
+  document.getElementById("pwConfirmWrap").classList.toggle("hidden", !setup);
+  document.getElementById("pwModal").classList.remove("hidden");
+  const first = document.getElementById("pwInput");
+  setTimeout(() => first.focus(), 60);
+  return new Promise(resolve => { pwResolve = resolve; });
+}
+
+async function submitPw(mode) {
+  const a = document.getElementById("pwInput").value;
+  const b = document.getElementById("pwInput2").value;
+  const err = document.getElementById("pwError");
+  const setup = mode === "setup" || mode === "change";
+
+  if (!a) { err.textContent = "Please type a password."; return; }
+
+  if (setup) {
+    if (a.length < 3) { err.textContent = "Use at least 3 characters."; return; }
+    if (a !== b) { err.textContent = "The two boxes do not match."; return; }
+    const ok = await storePassword(a);
+    if (!ok) { err.textContent = "This phone would not save the password."; return; }
+    closePwModal(true);
+    return;
+  }
+
+  err.textContent = "Checking...";
+  const ok = await verifyPassword(a);
+  if (!ok) {
+    err.textContent = "That password is not correct.";
+    document.getElementById("pwInput").select();
+    return;
+  }
+  closePwModal(true);
+}
+
+async function askPassword(mode) {
+  if (!cryptoReady()) {
+    alert("This browser cannot protect the password. Open the app over https.");
+    return false;
+  }
+  const use = mode || (hasPassword() ? "verify" : "setup");
+  const result = await openPwModal(use);
+  return result === true;
+}
+
+async function openAdmin() {
+  const ok = await askPassword();
+  if (!ok) return;
+  renderAdmin();
+  adminDirty = false;
+  showScreen("admin");
+}
+
+async function changePassword() {
+  const ok = await askPassword("change");
+  if (ok) flash("changePwBtn", "Password changed");
+}
+
+const UNITS = ["strip", "bottle", "pack", "box", "carton", "blister"];
+
+function renderAdmin() {
+  document.getElementById("adminWhatsApp").value = settings.whatsappNumber;
+  const list = document.getElementById("adminList");
+  list.innerHTML = "";
+
+  const sorted = medicines.slice().sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
+
+  sorted.forEach((m, i) => {
+    const row = document.createElement("details");
+    row.className = "admin-med" + (m.active === false ? " off" : "");
+    row.dataset.id = m.id;
+    row.style.setProperty("--i", i);
+    row.innerHTML =
+      "<summary>" + photoHtml(m, "admin-thumb") +
+        '<span><span class="admin-med-title">' + escapeHtml(m.brand) + " " + escapeHtml(m.strength) + "</span>" +
+        '<br><span class="admin-med-sub">' + escapeHtml(m.doseText) + "</span></span></summary>" +
+      '<div class="admin-body">' +
+        '<div class="field"><label>Photo web address</label><input data-f="photoUrl" type="url" value="' + escapeHtml(m.photoUrl) + '" placeholder="https://..."></div>' +
+        '<div class="field-grid">' +
+          '<div class="field"><label>Show in the count</label><select data-f="active"><option value="yes">Yes</option><option value="no">No</option></select></div>' +
+          '<div class="field"><label>Position in the list</label><input data-f="displayOrder" type="number" min="1" step="1" value="' + escapeHtml(m.displayOrder) + '"></div>' +
+          '<div class="field"><label>Brand name</label><input data-f="brand" value="' + escapeHtml(m.brand) + '"></div>' +
+          '<div class="field"><label>Strength</label><input data-f="strength" value="' + escapeHtml(m.strength) + '"></div>' +
+        "</div>" +
+        '<div class="field"><label>Active ingredient</label><input data-f="ingredient" value="' + escapeHtml(m.ingredient) + '"></div>' +
+        '<div class="field"><label>How it is taken, in plain words</label><input data-f="doseText" value="' + escapeHtml(m.doseText) + '"></div>' +
+        '<div class="field-grid">' +
+          '<div class="field"><label>Tablets or capsules</label><select data-f="itemWord"><option value="tablets">tablets</option><option value="capsules">capsules</option></select></div>' +
+          '<div class="field"><label>Taken each week</label><input data-f="weeklyUnits" type="number" min="0" step="0.5" value="' + escapeHtml(m.weeklyUnits) + '"></div>' +
+          '<div class="field"><label>How many in one pack</label><input data-f="packSize" type="number" min="1" step="1" value="' + escapeHtml(m.packSize) + '"></div>' +
+          '<div class="field"><label>Sold as</label><select data-f="purchaseUnit">' +
+            UNITS.map(u => '<option value="' + u + '">' + u + "</option>").join("") + "</select></div>" +
+        "</div>" +
+        '<div class="field"><label>Packing note</label><input data-f="packingNote" value="' + escapeHtml(m.packingNote) + '"></div>' +
+        '<button class="btn-danger" type="button" data-remove="' + escapeHtml(m.id) + '">Remove this medicine</button>' +
+      "</div>";
+
+    row.querySelector('[data-f="active"]').value = m.active === false ? "no" : "yes";
+    row.querySelector('[data-f="itemWord"]').value = m.itemWord === "capsules" ? "capsules" : "tablets";
+    const unitSel = row.querySelector('[data-f="purchaseUnit"]');
+    if (!UNITS.includes(m.purchaseUnit)) {
+      const opt = document.createElement("option");
+      opt.value = m.purchaseUnit; opt.textContent = m.purchaseUnit;
+      unitSel.appendChild(opt);
+    }
+    unitSel.value = m.purchaseUnit;
+
+    list.appendChild(row);
+  });
+}
+
+function readAdminInto() {
+  const rows = [...document.querySelectorAll(".admin-med")];
+  if (!rows.length) return;
+  const byId = {};
+  medicines.forEach(m => { byId[m.id] = m; });
+
+  medicines = rows.map((row, i) => {
+    const id = row.dataset.id;
+    const get = f => { const el = row.querySelector('[data-f="' + f + '"]'); return el ? el.value : ""; };
+    const old = byId[id] || {};
+    return normalizeMedicine({
+      id: id,
+      active: get("active") === "yes",
+      displayOrder: cleanInt(get("displayOrder"), i + 1) || i + 1,
+      brand: get("brand"), strength: get("strength"), ingredient: get("ingredient"),
+      doseText: get("doseText"), itemWord: get("itemWord"),
+      weeklyUnits: get("weeklyUnits"), packSize: get("packSize"),
+      purchaseUnit: get("purchaseUnit"), packingNote: get("packingNote"),
+      photoUrl: get("photoUrl"),
+      adminNote: old.adminNote || "", sourceUrl: old.sourceUrl || ""
+    }, i);
+  });
+  medicines.sort((a, b) => Number(a.displayOrder || 0) - Number(b.displayOrder || 0));
+}
+
+function saveAdmin() {
+  readAdminInto();
+  settings.whatsappNumber = onlyDigits(document.getElementById("adminWhatsApp").value) || DEFAULT_WHATSAPP;
+  const live = {};
+  medicines.forEach(m => { live[m.id] = true; });
+  Object.keys(stocks).forEach(id => { if (!live[id]) delete stocks[id]; });
+  saveMedicines(); saveSettings(); saveStocks();
+  adminDirty = false;
+  renderAdmin(); renderHome();
+  flash("saveAdminBtn", "Saved");
+}
+
+function addMedicine() {
+  readAdminInto();
+  medicines.push(normalizeMedicine({
+    id: makeId(), active: true, displayOrder: medicines.length + 1,
+    brand: "New medicine", strength: "", ingredient: "",
+    doseText: "1 tablet every day", itemWord: "tablets",
+    weeklyUnits: 7, packSize: 10, purchaseUnit: "strip",
+    packingNote: "10 tablets in each strip"
+  }, medicines.length));
+  saveMedicines();
+  renderAdmin();
+  const rows = document.querySelectorAll(".admin-med");
+  const last = rows[rows.length - 1];
+  if (last) { last.open = true; last.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+
+function removeMedicine(id) {
+  const m = medicines.find(x => x.id === id);
+  if (!m) return;
+  if (!confirm("Remove " + m.brand + " from the list?")) return;
+  readAdminInto();
+  medicines = medicines.filter(x => x.id !== id);
+  delete stocks[id];
+  saveMedicines(); saveStocks();
+  renderAdmin(); renderHome();
+}
+
+function exportBackup() {
+  readAdminInto();
+  const payload = {
+    app: "Medicine Order Calculator", version: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    medicines: medicines, settings: settings, stocks: stocks
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "medicine-order-backup.json";
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 900);
+}
+
+function importBackup(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const payload = JSON.parse(reader.result);
+      if (!payload || !Array.isArray(payload.medicines)) throw new Error("bad file");
+      medicines = payload.medicines.map(normalizeMedicine);
+      backfillPhotoUrls();
+      stocks = payload.stocks || {};
+      settings = { ...DEFAULT_SETTINGS, ...(payload.settings || {}) };
+      settings.days = clamp(cleanInt(settings.days, 28) || 28, 1, 120);
+      settings.buffer = clamp(cleanInt(settings.buffer, 7), 0, 60);
+      settings.whatsappNumber = onlyDigits(settings.whatsappNumber) || DEFAULT_WHATSAPP;
+      saveMedicines(); saveStocks(); saveSettings();
+      renderAdmin(); renderHome();
+      alert("The backup has been loaded.");
+    } catch (e) { alert("This file could not be read as a backup."); }
+  };
+  reader.readAsText(file);
+}
+
+function clearStocks(silent) {
+  if (!silent && !confirm("Clear all the counted amounts?")) return;
+  stocks = {}; bought = {}; boughtSig = "";
+  saveStocks(); saveBought();
+  renderHome();
+}
+
+function resetEverything() {
+  if (!confirm("Reset the medicine list and the counts back to the original?")) return;
+  medicines = DEFAULT_MEDICINES.map(normalizeMedicine);
+  stocks = {}; bought = {};
+  settings = { ...DEFAULT_SETTINGS };
+  saveMedicines(); saveStocks(); saveSettings(); saveBought();
+  renderAdmin(); renderHome();
+}
+
+function updateNetPill() {
+  const pill = document.getElementById("netPill");
+  const installed = window.matchMedia("(display-mode: standalone)").matches ||
+                    window.navigator.standalone === true;
+  if (!navigator.onLine) { pill.textContent = "No internet, still works"; return; }
+  pill.textContent = installed ? "Installed" : "Works offline";
+}
+
+function setupInstall() {
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault();
+    deferredInstall = e;
+    document.getElementById("installBtn").classList.remove("hidden");
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstall = null;
+    document.getElementById("installBtn").classList.add("hidden");
+    updateNetPill();
+  });
+  document.getElementById("installBtn").addEventListener("click", async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null;
+    document.getElementById("installBtn").classList.add("hidden");
+  });
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+  window.addEventListener("online", updateNetPill);
+  window.addEventListener("offline", updateNetPill);
+  updateNetPill();
+}
+
+function bind() {
+  document.getElementById("startBtn").addEventListener("click", () => startCounting(false));
+  document.getElementById("restartBtn").addEventListener("click", () => {
+    if (confirm("Clear the counts and start again?")) { clearStocks(true); startCounting(true); }
+  });
+  document.getElementById("showListBtn").addEventListener("click", calculateAndShow);
+  document.getElementById("openAdminBtn").addEventListener("click", openAdmin);
+
+  document.querySelectorAll("[data-step]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const w = btn.dataset.step;
+      setPlanValue(w, (w === "days" ? settings.days : settings.buffer) + Number(btn.dataset.delta));
+    });
+  });
+  document.getElementById("daysInput").addEventListener("change", e => setPlanValue("days", e.target.value));
+  document.getElementById("bufferInput").addEventListener("change", e => setPlanValue("buffer", e.target.value));
+  document.querySelectorAll("#dayChips .chip").forEach(chip => {
+    chip.addEventListener("click", () => setPlanValue("days", chip.dataset.days));
+  });
+
+  document.getElementById("stepBackBtn").addEventListener("click", () => goToStep(-1));
+  document.getElementById("stepNextBtn").addEventListener("click", () => goToStep(1));
+  document.getElementById("stepLaterBtn").addEventListener("click", () => {
+    const m = currentMedicine();
+    if (m) { delete stocks[m.id]; saveStocks(); }
+    document.getElementById("stepInput").value = "";
+    goToStep(1);
+  });
+  document.getElementById("noneLeftBtn").addEventListener("click", () => {
+    const input = document.getElementById("stepInput");
+    input.value = 0; writeCurrentCount(); paintCountBox(); replay(input, "pop");
+  });
+  document.querySelectorAll("[data-count]").forEach(btn => {
+    btn.addEventListener("click", () => bumpCount(Number(btn.dataset.count)));
+  });
+  const stepInput = document.getElementById("stepInput");
+  stepInput.addEventListener("input", () => { writeCurrentCount(); paintCountBox(); });
+  stepInput.addEventListener("focus", () => stepInput.select());
+  stepInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); stepInput.blur(); goToStep(1); } });
+
+  document.getElementById("resultBackBtn").addEventListener("click", () => { renderHome(); showScreen("home"); });
+  document.getElementById("resultHomeBtn").addEventListener("click", () => { renderHome(); showScreen("home"); });
+  document.getElementById("whatsappBtn").addEventListener("click", sendWhatsApp);
+  document.getElementById("copyBtn").addEventListener("click", copyOrderText);
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+  document.getElementById("buyList").addEventListener("change", e => {
+    const box = e.target.closest("[data-tick]");
+    if (!box) return;
+    const id = box.dataset.tick;
+    if (box.checked) bought[id] = true; else delete bought[id];
+    saveBought();
+    const card = document.querySelector('[data-buy="' + id + '"]');
+    if (card) card.classList.toggle("bought", box.checked);
+  });
+
+  document.getElementById("adminBackBtn").addEventListener("click", () => {
+    if (adminDirty && !confirm("You have changes that are not saved. Leave without saving?")) return;
+    adminDirty = false;
+    renderHome();
+    showScreen("home");
+  });
+  document.getElementById("saveAdminBtn").addEventListener("click", saveAdmin);
+  document.getElementById("changePwBtn").addEventListener("click", changePassword);
+
+  const markDirty = () => { adminDirty = true; };
+  document.getElementById("adminList").addEventListener("input", markDirty);
+  document.getElementById("adminList").addEventListener("change", markDirty);
+  document.getElementById("adminWhatsApp").addEventListener("input", markDirty);
+
+  const pwModal = document.getElementById("pwModal");
+  document.getElementById("pwOk").addEventListener("click", () => {
+    submitPw(document.getElementById("pwConfirmWrap").classList.contains("hidden") ? "verify" : "setup");
+  });
+  document.getElementById("pwCancel").addEventListener("click", () => closePwModal(false));
+  pwModal.addEventListener("click", e => { if (e.target === pwModal) closePwModal(false); });
+  pwModal.addEventListener("keydown", e => {
+    if (e.key === "Escape") { e.preventDefault(); closePwModal(false); }
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("pwOk").click(); }
+  });
+  document.getElementById("addMedBtn").addEventListener("click", addMedicine);
+  document.getElementById("exportBtn").addEventListener("click", exportBackup);
+  document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+  document.getElementById("importFile").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) importBackup(f);
+    e.target.value = "";
+  });
+  document.getElementById("clearStockBtn").addEventListener("click", () => clearStocks(false));
+  document.getElementById("resetBtn").addEventListener("click", resetEverything);
+  document.getElementById("adminList").addEventListener("click", e => {
+    const rm = e.target.closest("[data-remove]");
+    if (rm) removeMedicine(rm.dataset.remove);
+  });
+}
+
+loadEverything();
+bind();
+renderHome();
+setupInstall();
+</script>
+</body>
+</html>
